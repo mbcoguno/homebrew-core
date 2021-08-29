@@ -6,7 +6,7 @@ class Mame < Formula
   version "0.234"
   sha256 "6b729494c0e63fd974061c11e860667164e85c20890f60eade048e3e4e5c00cd"
   license "GPL-2.0-or-later"
-  head "https://github.com/mamedev/mame.git"
+  head "https://github.com/mamedev/mame.git", branch: "master"
 
   # MAME tags (and filenames) are formatted like `mame0226`, so livecheck will
   # report the version like `0226`. We work around this by matching the link
@@ -44,6 +44,15 @@ class Mame < Formula
   uses_from_macos "expat"
   uses_from_macos "zlib"
 
+  on_linux do
+    depends_on "gcc"
+    depends_on "qt@5"
+    depends_on "sdl2_ttf"
+  end
+
+  fails_with gcc: "5"
+  fails_with gcc: "6"
+
   def install
     # Cut sdl2-config's invalid option.
     inreplace "scripts/src/osd/sdl.lua", "--static", ""
@@ -51,22 +60,28 @@ class Mame < Formula
     # Use bundled asio and lua instead of latest version.
     # https://github.com/mamedev/mame/issues/5721
     # https://github.com/mamedev/mame/issues/5349
-    system "make", "PYTHON_EXECUTABLE=#{Formula["python@3.9"].opt_bin}/python3",
-                   "USE_LIBSDL=1",
-                   "USE_SYSTEM_LIB_EXPAT=1",
-                   "USE_SYSTEM_LIB_ZLIB=1",
-                   "USE_SYSTEM_LIB_ASIO=",
-                   "USE_SYSTEM_LIB_LUA=",
-                   "USE_SYSTEM_LIB_FLAC=1",
-                   "USE_SYSTEM_LIB_GLM=1",
-                   "USE_SYSTEM_LIB_JPEG=1",
-                   "USE_SYSTEM_LIB_PORTAUDIO=1",
-                   "USE_SYSTEM_LIB_PORTMIDI=1",
-                   "USE_SYSTEM_LIB_PUGIXML=1",
-                   "USE_SYSTEM_LIB_RAPIDJSON=1",
-                   "USE_SYSTEM_LIB_SQLITE3=1",
-                   "USE_SYSTEM_LIB_UTF8PROC=1"
+    args = %W[
+      PYTHON_EXECUTABLE=#{Formula["python@3.9"].opt_bin}/python3
+      USE_SYSTEM_LIB_EXPAT=1
+      USE_SYSTEM_LIB_ZLIB=1
+      USE_SYSTEM_LIB_ASIO=
+      USE_SYSTEM_LIB_LUA=
+      USE_SYSTEM_LIB_FLAC=1
+      USE_SYSTEM_LIB_GLM=1
+      USE_SYSTEM_LIB_JPEG=1
+      USE_SYSTEM_LIB_PORTAUDIO=1
+      USE_SYSTEM_LIB_PORTMIDI=1
+      USE_SYSTEM_LIB_PUGIXML=1
+      USE_SYSTEM_LIB_RAPIDJSON=1
+      USE_SYSTEM_LIB_SQLITE3=1
+      USE_SYSTEM_LIB_UTF8PROC=1
+    ]
+    on_macos { args << "USE_LIBSDL=1" }
+
+    system "make", *args
+
     bin.install "mame"
+
     cd "docs" do
       # We don't convert SVG files into PDF files, don't load the related extensions.
       inreplace "source/conf.py", "'sphinxcontrib.rsvgconverter',", ""
